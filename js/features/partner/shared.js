@@ -7,6 +7,9 @@ import { profileErrorView } from '../../components/profile-error.js';
 import { sharedWithMe, sharedWellbeing, sharedProgress, sharedEquipment, sharedHabits, sharedGoals, sharedSessions } from '../../core/api-partner.js';
 import { listSharedEvents } from '../../core/api-calendar.js';
 import { listSharedEntries } from '../../core/api-journal.js';
+import { sharedWeights } from '../../core/api-weight.js';
+import { weightChart } from '../weight/weight-chart.js';
+import { formatKg } from '../../data/weight-util.js';
 import { lastDays, alignSeries, sparkline } from '../../core/chart.js';
 import { fmtDayMonth, fmtDateTime, fmtDate, localDay } from '../../core/format.js';
 import { moodLabel, energyLabel } from '../../core/moods.js';
@@ -37,7 +40,8 @@ export default async function sharedView() {
     ['activities', 'Attività', async () => {
       const s = await sharedSessions(partner.id);
       return s.length ? h('ul', { class: 'plain-list' }, s.map((x) => h('li', null, h('span', { class: 'list-title' }, x.title),
-        h('span', { class: 'muted block small' }, `${fmtDate(x.started_at)} · ${x.done}/${x.total} esercizi`)))) : h('p', { class: 'muted' }, 'Nessun allenamento finito di recente.');
+        h('span', { class: 'muted block small' }, `${fmtDate(x.started_at)} · ${x.done}/${x.total} esercizi`),
+        x.exercises.length ? h('span', { class: 'muted block small' }, x.exercises.map((e) => `${e.done ? '✓ ' : ''}${e.name}`).join(' · ')) : null))) : h('p', { class: 'muted' }, 'Nessun allenamento finito di recente.');
     }],
     ['habits', 'Abitudini', async () => {
       const hs = await sharedHabits(partner.id, since);
@@ -59,6 +63,12 @@ export default async function sharedView() {
     ['equipment', 'Attrezzi', async () => {
       const items = await sharedEquipment(partner.id);
       return items.length ? h('div', { class: 'chips' }, items.map((i) => chip(i.name, i.avoid ? 'muted' : ''))) : h('p', { class: 'muted' }, 'Nessun attrezzo inserito.');
+    }],
+    ['weight', 'Peso', async () => {
+      const w = await sharedWeights(partner.id, 12);
+      return w.length ? h('div', { class: 'stack' }, weightChart(w, localDay()),
+        h('p', { class: 'muted small' }, `Ultima misura: ${formatKg(w[0].weight_kg)} (${fmtDayMonth(`${w[0].measured_on}T12:00:00`)}). Un numero da accogliere con delicatezza: niente commenti sul peso.`))
+        : h('p', { class: 'muted' }, 'Nessuna misura segnata.');
     }],
     ['journal', 'Diario', async () => {
       const entries = await listSharedEntries(partner.id, { limit: 10 });

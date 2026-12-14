@@ -49,10 +49,11 @@ export async function sharedGoals(ownerId) {
 
 export async function sharedSessions(ownerId, limit = 8) {
   const { data, error } = await sb.from('workout_sessions')
-    .select('id, title, started_at, ended_at, session_exercise_progress(done)')
+    .select('id, title, started_at, ended_at, session_exercise_progress(name, done, position)')
     .eq('owner_id', ownerId).eq('status', 'completed').order('started_at', { ascending: false }).limit(limit);
   if (error) fail(error);
-  return data.map((s) => ({ ...s, total: s.session_exercise_progress.length, done: s.session_exercise_progress.filter((p) => p.done).length }));
+  return data.map((s) => ({ ...s, total: s.session_exercise_progress.length, done: s.session_exercise_progress.filter((p) => p.done).length,
+    exercises: [...s.session_exercise_progress].sort((a, b) => (a.position ?? 0) - (b.position ?? 0)).map((p) => ({ name: p.name, done: p.done })) }));
 }
 
 // --- Proposte di allenamento (Phill propone, decide sempre Alessia) -----------------------------------

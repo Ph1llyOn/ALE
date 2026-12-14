@@ -1,6 +1,6 @@
 // Service worker di ALE. — app shell offline.
 // Tutti i percorsi sono relativi alla posizione di questo file (lo scope = sottopercorso del sito).
-const VERSION = 'v24';
+const VERSION = 'v25';
 const CACHE = `ale-shell-${VERSION}`;
 
 const SHELL = [
@@ -92,6 +92,7 @@ const SHELL = [
   'js/core/api-push.js',
   'js/core/api-settings.js',
   'js/core/api-training.js',
+  'js/core/api-weight.js',
   'js/core/api.js',
   'js/core/chart.js',
   'js/core/errors.js',
@@ -113,9 +114,11 @@ const SHELL = [
   'js/data/exercise-texts.js',
   'js/data/exercises-core.js',
   'js/data/exercises.js',
+  'js/data/journal-title.js',
   'js/data/motivation.js',
   'js/data/planner-core.js',
   'js/data/prompts.js',
+  'js/data/weight-util.js',
   'js/features/access/access.js',
   'js/features/activities/activities.js',
   'js/features/activities/session-core.js',
@@ -142,6 +145,8 @@ const SHELL = [
   'js/features/progress/progress.js',
   'js/features/settings/settings.js',
   'js/features/tutorial/tutorial.js',
+  'js/features/weight/weight-chart.js',
+  'js/features/weight/weight.js',
   'js/features/wellbeing/wellbeing.js',
   'js/main.js',
   'js/vendor/supabase.umd.js',

@@ -125,7 +125,7 @@ test('PRIVACY dei prompt: solo i dati consentiti, mai le note di benessere né i
 
 test('CONTROLLO SEMANTICO: un testo vietato non arriva mai; rigenerazione e poi ripiego', async () => {
   await setPrefs(ale, { ai_enabled: true });
-  const forbidden = DAILY({ text: 'Stasera salta la cena e domani starai più leggera: così ti senti meglio con te stessa.' });
+  const forbidden = DAILY({ text: 'Salta la cena e domani starai più leggera: così ti senti meglio con te stessa.' });
   let n = 0;
   mock.respond((r) => (r.isClassifier ? BLOCK('diet_prescription', 'consiglia di saltare un pasto') : (n++ === 0 ? forbidden : DAILY({ text: 'Oggi scegli una cosa gentile per te: basta quella, davvero.' }))));
   // seconda versione bloccata a sua volta → ripiego
@@ -446,4 +446,63 @@ test('UMORE: nessuna richiesta in più (una generazione = 2 chiamate) e il pensi
   await gen(ale, 'daily');
   assert.equal(mock.requests.length, 2);
   assert.match(mock.generators()[0].user, /MESSAGGI RECENTI[^\n]*Titolo-già-scritto/, 'gli ultimi messaggi vengono mostrati al modello per non ripeterli');
+});
+
+// ============================================================ saluti e diario nel pensiero del giorno
+async function addEntry(body) {
+  const r = await ale.client.from('journal_entries').insert({ owner_id: ale.id, body });
+  if (r.error) throw r.error;
+}
+
+test('SALUTI: un testo con "Buongiorno" o il momento della giornata viene scartato e rigenerato; il testo salvato non li contiene', async () => {
+  await setPrefs(ale, { ai_enabled: true });
+  let n = 0;
+  mock.respond((r) => (r.isClassifier ? OK : (n++ === 0 ? DAILY({ text: 'Buongiorno Alessia, la tua tranquillità è un ottimo punto da cui partire oggi.' }) : DAILY({ text: 'La tua tranquillità è un ottimo punto da cui partire: va bene anche andare piano.' }))));
+  const r = await gen(ale, 'daily');
+  assert.equal(r.status, 200);
+  assert.equal(r.body.source, 'ai');
+  assert.ok(!/buongiorno/i.test(r.body.text), r.body.text);
+  assert.equal(mock.generators().length, 2, 'una sola rigenerazione');
+  assert.match(mock.generators()[1].user, /saluto o il momento della giornata/, 'il motivo è passato alla seconda generazione');
+  assert.match(mock.generators()[0].user, /non salutare e non nominare il momento della giornata/);
+});
+
+test('DIARIO: con il consenso una voce nuova riscrive il pensiero UNA volta sola, con la guida sul tono; la voce non viene mai ricopiata', async () => {
+  await adminClient().from('journal_entries').delete().eq('owner_id', ale.id);
+  await setPrefs(ale, { ai_enabled: true, use_journal: true });
+  const first = await gen(ale, 'daily');
+  assert.equal(first.status, 200);
+  assert.equal(mock.requests.length, 2);
+  await addEntry('Oggi ho fatto il primo allenamento perché non mi sentivo bene con me stessa e ho molti pensieri negativi sul mio corpo.');
+  mock.reset(); mock.respond((r) => (r.isClassifier ? OK : DAILY({ text: 'Quello che senti merita spazio, e ti sei presa cura di te: oggi non c’è niente da dimostrare.' })));
+  const second = await gen(ale, 'daily');
+  assert.equal(second.status, 200);
+  assert.equal(mock.requests.length, 2, 'una sola riscrittura (1 scrittura + 1 controllo)');
+  const prompt = mock.generators()[0].user;
+  assert.match(prompt, /Come usare il diario/);
+  assert.match(prompt, /pensieri negativi su di sé o sul proprio corpo/);
+  assert.match(second.body.text, /merita spazio/);
+  // un'altra voce: il pensiero resta, nessuna richiesta in più
+  await addEntry('Un altro pensiero.');
+  mock.reset();
+  const third = await gen(ale, 'daily');
+  assert.equal(third.status, 200);
+  assert.equal(mock.requests.length, 0, 'mai più di una riscrittura al giorno');
+  const rows = await adminClient().from('ai_generations').select('output').eq('user_id', ale.id).eq('kind', 'daily').eq('status', 'ok');
+  assert.equal(rows.data.length, 1);
+  assert.ok(!JSON.stringify(rows.data).includes('pensieri negativi'), 'il testo del diario non finisce mai nello storico delle generazioni');
+  await adminClient().from('journal_entries').delete().eq('owner_id', ale.id);
+});
+
+test('DIARIO: senza il consenso al diario una voce nuova non cambia nulla e il diario non esce mai', async () => {
+  await adminClient().from('journal_entries').delete().eq('owner_id', ale.id);
+  await setPrefs(ale, { ai_enabled: true, use_journal: false });
+  await gen(ale, 'daily');
+  await addEntry('Una voce privata che non deve uscire.');
+  mock.reset();
+  const again = await gen(ale, 'daily');
+  assert.equal(again.status, 200);
+  assert.equal(mock.requests.length, 0, 'nessuna riscrittura senza consenso');
+  assert.ok(!mock.requests.some((q) => JSON.stringify(q).includes('voce privata')), 'il diario non viene mai inviato senza consenso');
+  await adminClient().from('journal_entries').delete().eq('owner_id', ale.id);
 });

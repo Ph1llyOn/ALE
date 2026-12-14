@@ -12,6 +12,7 @@ export const CATEGORIES = [
   { key: 'progress', title: 'Progressi', text: 'Le piccole conquiste e gli obiettivi raggiunti.' },
   { key: 'equipment', title: 'Attrezzatura', text: 'Gli attrezzi che hai a disposizione.' },
   { key: 'wellbeing', title: 'Benessere', text: 'Solo umore ed energia. Le note restano sempre private.' },
+  { key: 'weight', title: 'Peso', text: 'Le misure settimanali del peso e il grafico. Non lo condividi finché non lo scegli tu.' },
   { key: 'journal', title: 'Diario', text: 'Solo le voci che scegli di condividere, una per una.' },
 ];
 

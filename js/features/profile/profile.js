@@ -81,6 +81,7 @@ export default async function profileView() {
   if (isAlessia) {
     rows.push(
       listRow({ href: '#/profilo/benessere', iconName: 'leaf', title: 'Benessere', text: 'Umore, energia e una nota, solo per te.' }),
+      listRow({ href: '#/profilo/peso', iconName: 'activity', title: 'Peso', text: 'Una misura a settimana, con il grafico. Solo tua, se non lo condividi.' }),
       listRow({ href: '#/profilo/progressi', iconName: 'spark', title: 'Progressi', text: 'Obiettivi, abitudini e piccole conquiste.' }),
       listRow({ href: '#/profilo/attrezzatura', iconName: 'box', title: 'Attrezzatura e spazi', text: 'Cosa hai in casa e dove ti muovi.' }));
   }

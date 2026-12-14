@@ -7,6 +7,7 @@ import { segmented, pageHeader, toggle } from '../../components/controls.js';
 import { profileErrorView } from '../../components/profile-error.js';
 import { PROMPTS } from '../../data/prompts.js';
 import { navigate } from '../../core/router.js';
+import { localDay } from '../../core/format.js';
 
 export default async function journalEditView({ query }) {
   const { profile, partner, partnership } = getState();
@@ -56,6 +57,8 @@ export default async function journalEditView({ query }) {
         const saved = await saveEntry(profile.id, { id: entry?.id, title: title.input.value, body: body.input.value, mode, prompt, shared: sharedFlag && categoryOn });
         toast('Voce salvata.', 'success');
         entry = saved;
+        // il pensiero del giorno già in memoria su questo dispositivo può essere riscritto (una volta sola) tenendo conto della nuova voce
+        try { sessionStorage.removeItem(`ale.daily.${localDay()}`); } catch { /* facoltativo */ }
         navigate('/diario');
       } catch (err) { error.textContent = err.message; }
     });

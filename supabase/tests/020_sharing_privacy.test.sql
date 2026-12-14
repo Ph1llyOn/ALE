@@ -75,6 +75,7 @@ insert into public.habits (id, owner_id, name) values ('30000000-0000-0000-0000-
 insert into public.habit_logs (habit_id, owner_id, day) values ('30000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000a001', current_date);
 insert into public.progress_records (owner_id, kind, title) values ('00000000-0000-0000-0000-00000000a001', 'small_win', 'Una piccola conquista');
 insert into public.wellbeing_logs (id, owner_id, day, mood, energy) values ('40000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000a001', current_date, 4, 3);
+insert into public.weight_records (owner_id, measured_on, weight_kg) values ('00000000-0000-0000-0000-00000000a001', current_date, 60.5);
 insert into public.wellbeing_notes (log_id, owner_id, note) values ('40000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000a001', 'Nota molto privata');
 insert into public.journal_entries (owner_id, title, body, shared_with_partner) values
   ('00000000-0000-0000-0000-00000000a001', 'Condivisa', 'Questa voce è marcata come condivisa', true),
@@ -87,7 +88,7 @@ create temp table cat_tables (tbl text, cat text);
 insert into cat_tables values
   ('equipment','equipment'), ('workouts','activities'), ('workout_exercises','activities'),
   ('workout_sessions','activities'), ('session_exercise_progress','activities'),
-  ('habits','habits'), ('habit_logs','habits'), ('progress_records','progress'), ('wellbeing_logs','wellbeing');
+  ('habits','habits'), ('habit_logs','habits'), ('progress_records','progress'), ('wellbeing_logs','wellbeing'), ('weight_records','weight');
 
 -- ================================================================== FASE 1: tutto privato di default
 select is(pg_temp.count_as('00000000-0000-0000-0000-00000000a001', tbl), 1, 'DEFAULT: Alessia vede la propria riga in ' || tbl) from cat_tables;
@@ -120,8 +121,8 @@ select pg_temp.q_as('00000000-0000-0000-0000-00000000b001', $$select public.revo
 
 -- ================================================================== FASE 2: Alessia condivide tutte le categorie
 select pg_temp.q_as('00000000-0000-0000-0000-00000000a001', format($$select public.set_sharing(%L, true)::text$$, c))
-  from unnest(array['activities','habits','calendar','progress','equipment','wellbeing','journal']) c;
-select is((select count(*)::int from public.sharing_permissions where owner_id = '00000000-0000-0000-0000-00000000a001' and revoked_at is null), 7, 'Alessia ha 7 permessi attivi');
+  from unnest(array['activities','habits','calendar','progress','equipment','wellbeing','journal','weight']) c;
+select is((select count(*)::int from public.sharing_permissions where owner_id = '00000000-0000-0000-0000-00000000a001' and revoked_at is null), 8, 'Alessia ha 8 permessi attivi');
 select is(pg_temp.q_as('00000000-0000-0000-0000-00000000a001', $$select public.set_sharing('habits', true)::text$$)::jsonb ->> 'ok', 'true', 'ricondividere è idempotente');
 select is((select count(*)::int from public.sharing_permissions where owner_id = '00000000-0000-0000-0000-00000000a001' and category = 'habits'), 1, 'nessun duplicato attivo');
 
@@ -192,13 +193,13 @@ select is(pg_temp.try_sql('00000000-0000-0000-0000-00000000b001', $$update publi
 update public.journal_entries set shared_with_partner = true where title = 'Condivisa';
 
 -- ================================================================== FASE 4: interruttore generale
-select is(pg_temp.q_as('00000000-0000-0000-0000-00000000a001', $$select public.revoke_all_sharing()::text$$)::jsonb ->> 'revoked', '7', 'revoke_all_sharing revoca i 7 permessi attivi');
+select is(pg_temp.q_as('00000000-0000-0000-0000-00000000a001', $$select public.revoke_all_sharing()::text$$)::jsonb ->> 'revoked', '8', 'revoke_all_sharing revoca i 7 permessi attivi');
 select is(pg_temp.count_as('00000000-0000-0000-0000-00000000b001', tbl), 0, 'REVOCA TOTALE: Phill non vede ' || tbl) from cat_tables;
 select is(pg_temp.count_as('00000000-0000-0000-0000-00000000b001', t), 0, 'REVOCA TOTALE: Phill non vede ' || t) from unnest(array['journal_entries','calendar_events','wellbeing_notes']) t;
 
 -- ================================================================== FASE 5: fine del collegamento
 select pg_temp.q_as('00000000-0000-0000-0000-00000000a001', format($$select public.set_sharing(%L, true)::text$$, c))
-  from unnest(array['activities','habits','calendar','progress','equipment','wellbeing','journal']) c;
+  from unnest(array['activities','habits','calendar','progress','equipment','wellbeing','journal','weight']) c;
 select is(pg_temp.count_as('00000000-0000-0000-0000-00000000b001', 'equipment'), 1, 'prima della fine Phill vede l''attrezzatura');
 select is(pg_temp.q_as('00000000-0000-0000-0000-00000000b001', $$select public.end_partnership()::text$$)::jsonb ->> 'ok', 'true', 'Phill termina il collegamento');
 select is(pg_temp.count_as('00000000-0000-0000-0000-00000000b001', tbl), 0, 'FINE COLLEGAMENTO: Phill non vede ' || tbl) from cat_tables;

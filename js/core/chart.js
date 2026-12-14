@@ -50,8 +50,8 @@ export function average(values) {
 const NS = 'http://www.w3.org/2000/svg';
 
 /** Grafico a linea con punti, accessibile (role=img + descrizione). */
-export function sparkline(values, { label, width = 280, height = 64, className = 'spark' } = {}) {
-  const pts = toPoints(values, { width, height });
+export function sparkline(values, { label, width = 280, height = 64, className = 'spark', min, max } = {}) {
+  const pts = toPoints(values, { width, height, ...(min != null && max != null ? { min, max } : {}) });
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   svg.setAttribute('class', className);

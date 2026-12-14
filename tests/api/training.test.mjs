@@ -95,10 +95,10 @@ test('feedback: uno per esercizio e sessione, modificabile; valori e lunghezze c
   assert.equal((await ale.client.from('exercise_feedback').select('id').eq('session_id', session.id)).data.length, 0, 'i feedback seguono la sessione');
 });
 
-test('esportazione dati: include i feedback (28 tabelle)', async () => {
+test('esportazione dati: include i feedback (29 tabelle)', async () => {
   const exp = await ale.client.rpc('export_my_data');
   assert.equal(exp.data.ok, true);
-  assert.equal(Object.keys(exp.data.data).length, 28);
+  assert.equal(Object.keys(exp.data.data).length, 29);
   assert.ok(Array.isArray(exp.data.data.exercise_feedback));
 });
 

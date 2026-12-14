@@ -21,6 +21,7 @@ e verificata da test (pgTAP e API reali). Nascondere qualcosa nell'interfaccia n
 | `calendar` | calendar_events | solo eventi **confermati**; mai le note private di altri |
 | `progress` | progress_records | solo crescita personale: mai peso/misure, nessuna classifica |
 | `equipment` | equipment | |
+| `weight` | weight_records | le misure settimanali del peso. Private finché Alessia non attiva «Peso» in Privacy e dati |
 | `wellbeing` | wellbeing_logs | **solo umore ed energia**. La nota libera (`wellbeing_notes`) non è condivisibile |
 | `journal` | journal_entries | **due chiavi**: categoria condivisa **e** singola voce marcata `shared_with_partner` |
 

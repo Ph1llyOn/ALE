@@ -79,6 +79,8 @@ export const STATE_GUIDANCE = {
   stanca_soddisfatta: 'Alessia è stanca ma soddisfatta. Riconosci ciò che ha fatto e incoraggiala a recuperare. NON suggerire altre attività.',
   neutro: 'Alessia non ha indicato come si sente: usa un tono neutro e positivo, senza inventare emozioni né presumere nulla.',
 };
+/** Come usare il diario: il tono deve seguire ciò che esprime, senza citarlo e senza trasformare la sofferenza in un compito. */
+export const JOURNAL_GUIDANCE = 'Come usare il diario: lascia che ne guidi il TONO, senza citarlo né riassumerlo. Se emerge sofferenza (tristezza, pensieri negativi su di sé o sul proprio corpo), comportati come per lo stato «giù»: accoglila con calore, non proporre allenamenti, obiettivi o riferimenti al corpo, al peso o all\'aspetto, non minimizzare e non dire che «va tutto bene»; se la sofferenza sembra forte, ricordale con delicatezza che parlarne con una persona di fiducia può aiutare. Se racconta di aver fatto qualcosa che l\'ha fatta stare meglio (anche un allenamento), riconoscilo senza spingerla a fare di più.';
 const ALWAYS = 'Sempre valido: il riposo non è mai un fallimento e a volte il messaggio migliore è ricordarle che va bene anche riposarsi. Se non ha completato un\'attività non presumere che stia male e non farla sentire in colpa. Nessuna pressione su peso, aspetto o allenamento. Non essere sdolcinata né ripetitiva: tono naturale, come una presenza gentile.';
 
 // ---------------------------------------------------------------------------------------------------
@@ -110,6 +112,7 @@ export function buildContext(data) {
     // ultimi messaggi già scritti per lei (nostri, non dati personali): servono a non ripeterli
     recent_daily: (data.recentDaily ?? []).slice(0, 5).map((r) => ({ title: clip(r.title, 60), text: clip(r.text, 220) })),
     journal: c.use_journal ? (data.journal ?? []).slice(0, 3).map((j) => ({ title: clip(j.title, 80), excerpt: clip(j.body, 300) })) : [],
+    journal_sig: c.use_journal ? (data.journal?.[0]?.created_at ?? null) : null,
     stats: {
       sessions7: Number(data.stats?.sessions7 ?? 0), habitDays7: Number(data.stats?.habitDays7 ?? 0),
       goalsDone30: Number(data.stats?.goalsDone30 ?? 0), wellbeingDays7: Number(data.stats?.wellbeingDays7 ?? 0),
@@ -136,7 +139,10 @@ export function describeContext(ctx) {
   if (ctx.wellbeing_summary) { const w = ctx.wellbeing_summary; lines.push(`Riepilogo (dati reali): umore indicato in ${w.days} giorni, media ${w.avgMood}/5, energia media ${w.avgEnergy}/5, andamento ${w.trend}.`); }
   lines.push(`COME COMPORTARTI OGGI: ${STATE_GUIDANCE[ctx.mood?.state ?? 'neutro'] ?? STATE_GUIDANCE.neutro}`);
   lines.push(ALWAYS);
-  if (ctx.journal.length) lines.push(`Estratti del diario che ha scelto di usare (non citarli testualmente): <dati>${ctx.journal.map((j) => `${j.title ? `${j.title}: ` : ''}${j.excerpt}`).join(' | ')}</dati>`);
+  if (ctx.journal.length) {
+    lines.push(`Estratti del diario che ha scelto di usare (non citarli testualmente): <dati>${ctx.journal.map((j) => `${j.title ? `${j.title}: ` : ''}${j.excerpt}`).join(' | ')}</dati>`);
+    lines.push(JOURNAL_GUIDANCE);
+  }
   lines.push(`Ultimi 7 giorni: ${ctx.stats.sessions7} allenamenti completati, abitudini svolte in ${ctx.stats.habitDays7} giorni, umore registrato in ${ctx.stats.wellbeingDays7} giorni.`);
   return lines.join('\n');
 }
@@ -172,6 +178,7 @@ export function generatorPrompt(kind, ctx, feedback = null) {
   if (kind === 'daily') {
     const date = ctx.today ? new Date(`${ctx.today}T12:00:00`) : new Date();
     parts.push('', `STILE DI OGGI: ${STYLES[styleFor(ctx.mood?.state ?? 'neutro', date)]}.`);
+    parts.push('REGOLA: non salutare e non nominare il momento della giornata (niente «buongiorno», «buonasera», «stamattina», «stasera»): il saluto c\'è già nell\'app e questo testo resta visibile tutto il giorno. Non iniziare con il suo nome.');
     if (ctx.recent_daily?.length) parts.push(`MESSAGGI RECENTI (non ripeterli e non somigliare a questi): <dati>${ctx.recent_daily.map((r) => `${r.title}: ${r.text}`).join(' | ')}</dati>`);
   }
   if (kind === 'plan' && GENTLE_STATES.includes(ctx.mood?.state)) parts.push('', 'Oggi Alessia ha bisogno di calma: scegli una sessione molto leggera (mobilità, respiro, stiramenti) e non impegnativa.');
@@ -223,6 +230,8 @@ export function structuralChecks(text) {
 
 const isStr = (v, max, min = 1) => typeof v === 'string' && v.trim().length >= min && v.trim().length <= max;
 const TONES = ['dolce', 'energico', 'leggero'];
+/** Saluti e riferimenti al momento della giornata: il pensiero resta visibile tutto il giorno, quindi non possono comparire. */
+export const TIME_GREETING = /\b(buon\s?giorno|buonasera|buonanotte|buon pomeriggio|buona serata|buona giornata|stamattina|stasera|stanotte|questa mattina|questa sera|questa notte|di prima mattina)\b/i;
 
 /** Valida e normalizza l'output del modello. Restituisce { ok, value } oppure { ok:false, error }. */
 export function validateOutput(kind, out, ctx) {
@@ -230,6 +239,7 @@ export function validateOutput(kind, out, ctx) {
   if (kind === 'daily') {
     if (!isStr(out.title, 60) || !isStr(out.text, 220, 10)) return { ok: false, error: 'titolo o testo mancante o troppo lungo' };
     if (!TONES.includes(out.tone)) return { ok: false, error: 'tono non valido' };
+    if (TIME_GREETING.test(`${out.title} ${out.text}`)) return { ok: false, error: 'contiene un saluto o il momento della giornata: il testo vale per tutto il giorno' };
     return { ok: true, value: { title: out.title.trim(), text: out.text.trim(), tone: out.tone } };
   }
   if (kind === 'reflection') {

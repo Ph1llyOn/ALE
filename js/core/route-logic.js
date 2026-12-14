@@ -20,6 +20,7 @@ export const ROUTES = Object.assign(Object.create(null), {
   '/diario/voce': 'auth',
   '/biglietti': 'auth',
   '/profilo/benessere': 'auth',
+  '/profilo/peso': 'auth',
   '/profilo/progressi': 'auth',
   '/profilo/attrezzatura': 'auth',
   // area di Phill
@@ -40,6 +41,7 @@ export const ROUTE_ROLES = Object.assign(Object.create(null), {
   '/diario/voce': 'alessia',
   '/biglietti': 'alessia',
   '/profilo/benessere': 'alessia',
+  '/profilo/peso': 'alessia',
   '/profilo/progressi': 'alessia',
   '/profilo/attrezzatura': 'alessia',
   '/messaggi': 'phill',

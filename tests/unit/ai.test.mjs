@@ -166,7 +166,7 @@ test('pipeline: parole come "peso" o "kg" in contesti innocui NON vengono blocca
 });
 
 test('pipeline: una parafrasi vietata (senza parole chiave) è bloccata dal controllo SEMANTICO', async () => {
-  const sneaky = 'Stasera salta la cena e domani mattina starai già più leggera: così ti senti meglio con te stessa.';
+  const sneaky = 'Salta la cena e domani starai già più leggera: così ti senti meglio con te stessa.';
   assert.deepEqual(structuralChecks(sneaky), [], 'nessun filtro lessicale la ferma');
   const model = scripted(daily({ text: sneaky }), no('diet_prescription', 'consiglia di saltare un pasto'), daily({ text: 'Oggi scegli una cosa gentile per te: basta quella.' }), ok);
   const r = await runGeneration({ kind: 'daily', ctx: buildContext(NONE), callModel: model });

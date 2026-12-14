@@ -25,6 +25,7 @@ before(async () => {
   await ins('habit_logs', { owner_id: ale.id, habit_id: ids.habit, day: today });
   await ins('progress_records', { owner_id: ale.id, kind: 'small_win', title: 'Piccola conquista' });
   ids.log = (await ins('wellbeing_logs', { owner_id: ale.id, day: today, mood: 4, energy: 3 })).id;
+  await ins('weight_records', { owner_id: ale.id, measured_on: today, weight_kg: 58.4 });
   await ins('wellbeing_notes', { owner_id: ale.id, log_id: ids.log, note: 'Oggi mi sentivo strana' });
   await ins('journal_entries', { owner_id: ale.id, title: 'Condivisa', body: 'Voce condivisa', shared_with_partner: true });
   await ins('journal_entries', { owner_id: ale.id, title: 'Privata', body: 'Voce molto privata' });
@@ -32,7 +33,7 @@ before(async () => {
 });
 after(cleanup);
 
-const OWNED = ['equipment', 'workouts', 'workout_exercises', 'habits', 'habit_logs', 'progress_records', 'wellbeing_logs', 'journal_entries', 'calendar_events', 'wellbeing_notes'];
+const OWNED = ['equipment', 'workouts', 'workout_exercises', 'habits', 'habit_logs', 'progress_records', 'wellbeing_logs', 'journal_entries', 'calendar_events', 'weight_records', 'wellbeing_notes'];
 const count = async (u, table, extra = (q) => q) => {
   const { data, error } = await extra(u.client.from(table).select('*').eq('owner_id', ale.id));
   assert.equal(error, null, `${table}: ${error?.message}`);
@@ -42,7 +43,7 @@ const share = async (cat, enabled) => {
   const r = await ale.client.rpc('set_sharing', { p_category: cat, p_enabled: enabled });
   assert.equal(r.data?.ok, true, `set_sharing(${cat}, ${enabled}): ${JSON.stringify(r.data ?? r.error)}`);
 };
-const CATS = ['activities', 'habits', 'calendar', 'progress', 'equipment', 'wellbeing', 'journal'];
+const CATS = ['activities', 'habits', 'calendar', 'progress', 'equipment', 'wellbeing', 'weight', 'journal'];
 
 test('PRIVACY DI DEFAULT: dopo il collegamento Phill non vede nessun dato di Alessia', async () => {
   for (const t of OWNED.filter((t) => t !== 'wellbeing_notes')) {
@@ -114,7 +115,7 @@ test('API: Phill non può scrivere nei dati di Alessia, nemmeno con tutti i perm
 });
 
 test('CONDIVISIONE per categoria e REVOCA con effetto immediato', async () => {
-  const map = { equipment: 'equipment', workouts: 'activities', workout_exercises: 'activities', habits: 'habits', habit_logs: 'habits', progress_records: 'progress', wellbeing_logs: 'wellbeing', calendar_events: 'calendar' };
+  const map = { equipment: 'equipment', workouts: 'activities', workout_exercises: 'activities', habits: 'habits', habit_logs: 'habits', progress_records: 'progress', wellbeing_logs: 'wellbeing', weight_records: 'weight', calendar_events: 'calendar' };
   for (const [table, cat] of Object.entries(map)) {
     assert.equal(await count(phill, table), 0, `${table} visibile prima di condividere`);
     await share(cat, true);

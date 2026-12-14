@@ -29,7 +29,7 @@ export async function loadAiContext(sb, userId, now = new Date()) {
   const [eq, wb, jr, sessions, habitLogs, goals, wbCount, hist, fbk, recent] = await Promise.all([
     consents.use_equipment ? sb.from('equipment').select('name, avoid').eq('owner_id', userId) : { data: [] },
     consents.use_wellbeing ? sb.from('wellbeing_logs').select('day, mood, energy').eq('owner_id', userId).gte('day', from7).order('day') : { data: [] },
-    consents.use_journal ? sb.from('journal_entries').select('title, body').eq('owner_id', userId).order('created_at', { ascending: false }).limit(3) : { data: [] },
+    consents.use_journal ? sb.from('journal_entries').select('title, body, created_at').eq('owner_id', userId).order('created_at', { ascending: false }).limit(3) : { data: [] },
     sb.from('workout_sessions').select('id', { count: 'exact', head: true }).eq('owner_id', userId).eq('status', 'completed').gte('started_at', `${from7}T00:00:00Z`),
     sb.from('habit_logs').select('day').eq('owner_id', userId).eq('done', true).gte('day', from7),
     sb.from('goals').select('id', { count: 'exact', head: true }).eq('owner_id', userId).eq('status', 'done').gte('completed_at', `${from30}T00:00:00Z`),
@@ -76,6 +76,7 @@ export async function generateFor(sb, { userId, kind, env, now = new Date(), cal
 
   const day = romeDay(now);
   const moodNow = ctx.mood?.state ?? 'neutro';
+  const journalNow = ctx.journal_sig ?? null;
   let revising = null;
   if (kind === 'daily') {
     const { data: cached } = await sb.from('ai_generations').select('id, output, created_at').eq('user_id', userId).eq('kind', 'daily').eq('for_day', day).eq('status', 'ok').maybeSingle();
@@ -83,8 +84,10 @@ export async function generateFor(sb, { userId, kind, env, now = new Date(), cal
       // Un solo pensiero al giorno. Si riscrive UNA volta sola se nel frattempo Alessia ha indicato come sta (lo stato è cambiato)
       // oppure se il primo era di ripiego perché il modello non rispondeva (e sono passati 30 minuti): mai di più, niente richieste inutili.
       const stateChanged = (cached.output.state ?? 'neutro') !== moodNow;
+      // una voce di diario nuova (con il consenso) conta come un cambio: stessa unica riscrittura al giorno, nessuna richiesta in più
+      const journalChanged = journalNow !== null && journalNow !== (cached.output.journal ?? null);
       const staleFallback = cached.output.source === 'fallback' && aiConfigured(env) && now.getTime() - new Date(cached.created_at).getTime() > 30 * 60_000;
-      if (cached.output.revised || !(stateChanged || staleFallback)) return shape('daily', cached.output.source, cached.output.value, cached.output.state ?? 'neutro');
+      if (cached.output.revised || !(stateChanged || journalChanged || staleFallback)) return shape('daily', cached.output.source, cached.output.value, cached.output.state ?? 'neutro');
       revising = cached;
     }
   }
@@ -101,7 +104,7 @@ export async function generateFor(sb, { userId, kind, env, now = new Date(), cal
   for (const r of result.rejections.slice(0, 3)) {
     await sb.from('ai_generations').insert({ user_id: userId, kind, status: 'rejected', output: { stage: r.stage, reason: r.reason } });
   }
-  const output = { source: result.source, value: result.value, ...(kind === 'daily' ? { state: moodNow, revised: Boolean(revising) } : {}) };
+  const output = { source: result.source, value: result.value, ...(kind === 'daily' ? { state: moodNow, journal: journalNow, revised: Boolean(revising) } : {}) };
   if (revising) {
     await sb.from('ai_generations').update({ output }).eq('id', revising.id);
     return shape('daily', result.source, result.value, moodNow);

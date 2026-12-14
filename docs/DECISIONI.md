@@ -91,3 +91,9 @@ Anthropic API reale (serve una chiave finanziata), SMTP/email (non necessarie: a
 - Solo Alessia; stato sull'account (non sul dispositivo), così vale su tutti i dispositivi.
 - Alla prima Home di Alessia: il tutorial parte da solo una volta. «Esci» lascia l'avviso per riprendere, «Salta» e «Iniziamo» non riappaiono da soli.
 - Gli account già esistenti senza stato vedono il tutorial una volta alla prossima Home.
+
+## Peso settimanale e pensiero del giorno (14/12/2026)
+- Peso: una misura a settimana (ISO, lunedì), correggibile; nessun obiettivo, BMI, frecce o giudizi; grafico con intervallo ampio per non ingigantire le oscillazioni. Privato di default; condivisibile con Phill solo dalla categoria «Peso» (`weight`). Mai inviato all'AI. Esportato con i dati; eliminato con l'account.
+- Phill, in «Condiviso con te → Attività», vede anche i nomi degli esercizi delle sessioni finite (solo se Alessia condivide Attività).
+- Pensiero del giorno: niente saluti/momento della giornata (il testo resta visibile tutto il giorno); con il consenso al diario il tono segue il diario con cautela (nessun riferimento a corpo/peso/aspetto se emerge sofferenza); una voce nuova riscrive il pensiero una sola volta al giorno.
+- Diario: se il titolo è vuoto si ricava dalle prime parole, sul dispositivo (nessun invio a Gemini).
