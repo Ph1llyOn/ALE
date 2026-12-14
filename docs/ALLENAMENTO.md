@@ -42,7 +42,7 @@ Una schermata per volta, sempre persistita su Supabase (`workout_sessions.run_st
 ## Piano settimanale
 `planWeek` costruisce la settimana (lun–dom) e `reconcilePlan` la confronta con il calendario.
 - Nessuna attività nel passato, una sola al giorno, almeno due giorni di riposo, mai forza in due giorni consecutivi, tipologie alternate (forza · cardio dolce · mobilità).
-- **Frequenza sostenibile**: al massimo la media delle ultime 4 settimane + 1 (minimo 2) e mai più del numero scelto: chi riparte non viene caricata.
+- **Frequenza sostenibile**: al massimo la media delle ultime 4 settimane + 1 (minimo 3, o meno se ne ha chieste meno) e mai più del numero scelto: chi riparte non viene caricata.
 - **Appuntamenti personali sempre prima**: la sessione sceglie un orario libero (con 30 minuti di margine); se non c'è, quel giorno resta libero. Gli eventi di Alessia non vengono mai spostati o modificati.
 - **Nessun duplicato**: ogni sessione del piano ha una chiave unica (`2026-W49:3:plan`, vincolo nel database).
 - **Conferma**: le sessioni nuove si aggiungono da sole (se "Metti le sessioni nel mio calendario" è attivo); se la disponibilità cambia o un impegno si sovrappone, ALE. **chiede conferma** prima di togliere qualcosa. Sessioni svolte, messe da parte o modificate da Alessia non si toccano mai.

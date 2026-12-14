@@ -291,7 +291,8 @@ test('settimana: dopo una forza ieri, oggi niente forza', () => {
 });
 
 test('aumenti graduali: chi non si allenava non parte con troppe sessioni', () => {
-  assert.equal(sessionsCap([], 5, '2026-12-01'), 2);
+  assert.equal(sessionsCap([], 5, '2026-12-01'), 3);
+  assert.equal(sessionsCap([], 2, '2026-12-01'), 2, 'se ne ha chieste meno, mai di più');
   const four = Array.from({ length: 12 }, (_, i) => ({ day: addDaysStr('2026-11-04', i * 2) }));
   assert.equal(sessionsCap(four, 6, '2026-12-01'), 4);
   assert.equal(sessionsCap(four, 2, '2026-12-01'), 2);
@@ -328,7 +329,7 @@ test('piano: non crea duplicati se rieseguito, non tocca eventi modificati, chie
   assert.equal(none.stale.length, 0);
   assert.equal(reconcilePlan(protectedEvents, none, today).toRemove.length, 0);
   // frequenza sostenibile: se il tetto scende, le sessioni in più vengono proposte per la rimozione
-  const tooMany = planWeek({ today, sessionsPerWeek: 3, minutes: 30, events: existing, history: [] });
+  const tooMany = planWeek({ today, sessionsPerWeek: 2, minutes: 30, events: existing, history: [] });
   assert.ok(tooMany.cap <= 2 && tooMany.stale.length >= existing.length - tooMany.cap);
 });
 

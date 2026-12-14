@@ -23,6 +23,8 @@ export function startRouter(el) {
 }
 
 export async function render() {
+  // Un evento di accesso può arrivare prima che la pagina sia pronta: startRouter() disegna comunque subito dopo.
+  if (!mountPoint) return;
   const { path, query } = parseHash(location.hash);
   const s = getState();
   const decision = decide(path, { session: Boolean(s.session), role: s.profile?.role });

@@ -65,10 +65,10 @@ export async function reopenOnboarding(userId) {
 }
 
 // --- Notifiche -----------------------------------------------------------------------------
-export const DEFAULT_NOTIF = { messages: true, daily_motivation: true, proposals: true, reminders: true };
+export const DEFAULT_NOTIF = { messages: true, daily_motivation: true, proposals: true, reminders: true, weight_reminder: false };
 
 export async function getNotificationPrefs(userId) {
-  const { data, error } = await sb.from('notification_preferences').select('messages, daily_motivation, proposals, reminders').eq('user_id', userId).maybeSingle();
+  const { data, error } = await sb.from('notification_preferences').select('messages, daily_motivation, proposals, reminders, weight_reminder').eq('user_id', userId).maybeSingle();
   if (error) fail(error);
   return { ...DEFAULT_NOTIF, ...(data ?? {}) };
 }

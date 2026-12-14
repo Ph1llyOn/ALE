@@ -479,11 +479,11 @@ function slotFree(events, day, start, duration) {
 const KIND_BY_COUNT = { 1: ['strength'], 2: ['strength', 'cardio'], 3: ['strength', 'cardio', 'strength'], 4: ['strength', 'cardio', 'strength', 'mobility'], 5: ['strength', 'cardio', 'strength', 'mobility', 'cardio'], 6: ['strength', 'cardio', 'strength', 'mobility', 'cardio', 'mobility'] };
 const KIND_TITLE = { strength: 'Forza e movimento', cardio: 'Cardio dolce', mobility: 'Mobilità e respiro' };
 
-/** Quante sessioni a settimana si possono proporre senza aumenti improvvisi: la media recente + 1 (minimo 2). */
+/** Quante sessioni a settimana si possono proporre senza aumenti improvvisi: la media recente + 1 (minimo 3, o meno se ne ha chieste meno). */
 export function sessionsCap(history, requested, today) {
   const days = new Set(history.filter((h) => daysBetween(h.day, today) <= 28 && daysBetween(h.day, today) >= 0).map((h) => h.day));
   const avg = days.size / 4;
-  return clamp(Math.min(requested, Math.max(2, Math.ceil(avg) + 1)), 1, 6);
+  return clamp(Math.min(requested, Math.max(3, Math.ceil(avg) + 1)), 1, 6);
 }
 
 /**

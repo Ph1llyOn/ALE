@@ -8,7 +8,7 @@ import { icon } from '../../components/icons.js';
 import { fmtRelative } from '../../core/format.js';
 import { navigate, render } from '../../core/router.js';
 
-const ICON = { message: 'mail', proposal: 'activity', daily: 'heart', reminder: 'clock' };
+const ICON = { message: 'mail', proposal: 'activity', daily: 'heart', reminder: 'clock', weight: 'leaf' };
 
 export default async function notificationsView() {
   const { profile } = getState();

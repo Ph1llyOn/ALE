@@ -29,7 +29,8 @@ export default async function settingsView() {
   const list = h('div', { class: 'switch-list' });
   const items = isAlessia
     ? [['messages', 'Biglietti di Phill', 'Quando ne arriva uno nuovo.'], ['daily_motivation', 'Motivazione del mattino', 'Un pensiero gentile all’inizio della giornata.'],
-      ['proposals', 'Proposte di Phill', 'Schede ed eventi che ti propone.'], ['reminders', 'Promemoria', 'Quelli che crei tu nel calendario.']]
+      ['proposals', 'Proposte di Phill', 'Schede ed eventi che ti propone.'], ['reminders', 'Promemoria', 'Quelli che crei tu nel calendario.'],
+      ['weight_reminder', 'Invito settimanale', 'Un invito gentile il lunedì mattina per la tua misura della settimana, solo se non l’hai già segnata. Spento finché non lo accendi.']]
     : [['messages', 'Messaggi', 'Aggiornamenti sui biglietti.'], ['proposals', 'Esito delle tue proposte', 'Quando Alessia accetta o declina.']];
   for (const [key, label, text] of items) {
     list.append(toggle({ label, description: text, checked: notif[key], onChange: async (v) => {

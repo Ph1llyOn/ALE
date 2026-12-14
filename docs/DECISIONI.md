@@ -98,3 +98,9 @@ Anthropic API reale (serve una chiave finanziata), SMTP/email (non necessarie: a
 - Pensiero del giorno: niente saluti/momento della giornata (il testo resta visibile tutto il giorno); con il consenso al diario il tono segue il diario con cautela (nessun riferimento a corpo/peso/aspetto se emerge sofferenza); una voce nuova riscrive il pensiero una sola volta al giorno.
 - Diario: se il titolo è vuoto si ricava dalle prime parole, sul dispositivo (nessun invio a Gemini).
 - Diario, titolo con Gemini (14/12/2026): se il titolo è vuoto, il titolo locale è salvato subito; poi, SOLO con AI attiva + «Usa le mie voci di diario», la funzione `ai` (azione `journal_title`) legge la voce dal database e propone 3-4 parole, che sostituiscono quello locale solo se non è stato cambiato nel frattempo. Una sola richiesta al modello, nessun secondo controllo, titolo validato (niente saluti, numeri, peso, markup); in caso di errore resta il locale. Limite 30 titoli/24 h; nello storico non resta nessun testo.
+
+## Rifiniture (14/12/2026)
+- Avvio graduale: senza storico si propongono fino a 3 sessioni a settimana (non più 2), sempre entro il numero scelto da lei; poi media recente + 1.
+- Invito settimanale per la misura (preferenza `weight_reminder`, SPENTA di default, accendibile da Impostazioni → Notifiche): lunedì dalle 10:00 (ora di Roma), una sola volta a settimana, solo se non ha già segnato nulla. Testo neutro, senza la parola «peso», perché compare sulla schermata di blocco. Generato dal database (pg_cron), nessuna chiamata esterna.
+- Avviso all'avvio dell'app (`render()` prima che la pagina fosse pronta) eliminato.
+- CI: azioni GitHub aggiornate alle versioni che non usano più Node 20; Supabase CLI 3.6.

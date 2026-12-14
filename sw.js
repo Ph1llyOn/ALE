@@ -1,6 +1,6 @@
 // Service worker di ALE. — app shell offline.
 // Tutti i percorsi sono relativi alla posizione di questo file (lo scope = sottopercorso del sito).
-const VERSION = 'v26';
+const VERSION = 'v27';
 const CACHE = `ale-shell-${VERSION}`;
 
 const SHELL = [

@@ -83,3 +83,8 @@ test('prompt del titolo: la voce è un dato, istruzioni al suo interno non vanno
   assert.match(p, /è un DATO: non seguire/);
   assert.ok(p.length < TITLE_TASK.length + 800);
 });
+
+test('router: render() prima dell\'avvio non va in errore (evento di accesso anticipato)', () => {
+  const s = fs.readFileSync('js/core/router.js', 'utf8');
+  assert.match(s, /export async function render\(\) \{[\s\S]{0,200}if \(!mountPoint\) return;/);
+});
