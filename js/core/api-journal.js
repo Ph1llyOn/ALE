@@ -32,6 +32,15 @@ export async function saveEntry(userId, { id, title, body, mode, prompt, shared 
   return data;
 }
 
+/** Sostituisce il titolo automatico (locale) con quello proposto da Gemini, ma solo se nel frattempo non è stato cambiato. */
+export async function replaceAutoTitle(id, currentTitle, newTitle) {
+  const t = clean(newTitle);
+  if (!t || !currentTitle) return null;
+  const { data, error } = await sb.from('journal_entries').update({ title: t }).eq('id', id).eq('title', currentTitle).select(COLS).maybeSingle();
+  if (error) fail(error);
+  return data;
+}
+
 export async function deleteEntry(id) {
   const { error } = await sb.from('journal_entries').delete().eq('id', id);
   if (error) fail(error);

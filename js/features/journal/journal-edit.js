@@ -1,7 +1,8 @@
 // #/diario/voce?id=… — scrittura libera o guidata di una voce; condivisione esplicita e revocabile, voce per voce.
 import { h, field, textField, errorBox, withBusy, toast } from '../../core/ui.js';
 import { getState } from '../../core/store.js';
-import { getEntry, saveEntry, deleteEntry } from '../../core/api-journal.js';
+import { getEntry, saveEntry, deleteEntry, replaceAutoTitle } from '../../core/api-journal.js';
+import { aiJournalTitle } from '../../core/api-ai.js';
 import { mySharing } from '../../core/api-privacy.js';
 import { segmented, pageHeader, toggle } from '../../components/controls.js';
 import { profileErrorView } from '../../components/profile-error.js';
@@ -57,6 +58,10 @@ export default async function journalEditView({ query }) {
         const saved = await saveEntry(profile.id, { id: entry?.id, title: title.input.value, body: body.input.value, mode, prompt, shared: sharedFlag && categoryOn });
         toast('Voce salvata.', 'success');
         entry = saved;
+        // titolo vuoto: quello ricavato sul dispositivo è già salvato; in più, SOLO con i consensi AI + diario, Gemini ne propone uno migliore (in background, errori ignorati)
+        if (!title.input.value.trim() && saved.title) {
+          aiJournalTitle(saved.id).then((r) => (r?.title ? replaceAutoTitle(saved.id, saved.title, r.title) : null)).catch(() => {});
+        }
         // il pensiero del giorno già in memoria su questo dispositivo può essere riscritto (una volta sola) tenendo conto della nuova voce
         try { sessionStorage.removeItem(`ale.daily.${localDay()}`); } catch { /* facoltativo */ }
         navigate('/diario');

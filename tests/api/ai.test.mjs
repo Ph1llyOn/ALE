@@ -506,3 +506,49 @@ test('DIARIO: senza il consenso al diario una voce nuova non cambia nulla e il d
   assert.ok(!mock.requests.some((q) => JSON.stringify(q).includes('voce privata')), 'il diario non viene mai inviato senza consenso');
   await adminClient().from('journal_entries').delete().eq('owner_id', ale.id);
 });
+
+// ============================================================ titolo del diario generato da Gemini
+const titleCall = async (u, entryId) => callFunction('ai', { action: 'journal_title', entryId }, { jwt: await token(u) });
+async function newEntry(body = 'Oggi ho fatto il primo allenamento perché non mi sentivo bene con me stessa.') {
+  const r = await ale.client.from('journal_entries').insert({ owner_id: ale.id, body }).select('id').single();
+  if (r.error) throw r.error; return r.data.id;
+}
+const TITLE_REPLY = (t) => JSON.stringify({ title: t });
+
+test('TITOLO: senza il consenso al diario (o con l\'AI spenta) il modello non viene mai chiamato', async () => {
+  const id = await newEntry();
+  await setPrefs(ale, { ai_enabled: true, use_journal: false });
+  mock.reset();
+  const a = await titleCall(ale, id);
+  assert.equal(a.status, 403); assert.equal(mock.requests.length, 0);
+  await setPrefs(ale, { ai_enabled: false });
+  const b = await titleCall(ale, id);
+  assert.equal(b.status, 403); assert.equal(mock.requests.length, 0);
+});
+
+test('TITOLO: con i consensi legge la voce dal database, restituisce un titolo breve e registra solo il fatto (mai il testo)', async () => {
+  await setPrefs(ale, { ai_enabled: true, use_journal: true });
+  const id = await newEntry();
+  mock.reset(); mock.respond(() => TITLE_REPLY('Primo allenamento e pensieri difficili'));
+  const r = await titleCall(ale, id);
+  assert.equal(r.status, 200); assert.equal(r.body.source, 'ai'); assert.equal(r.body.title, 'Primo allenamento e pensieri difficili');
+  assert.equal(mock.requests.length, 1, 'una sola richiesta, nessun secondo passaggio');
+  assert.match(mock.requests[0].user, /primo allenamento/);
+  const rows = await adminClient().from('ai_generations').select('output, kind').eq('user_id', ale.id).eq('kind', 'journal_title');
+  assert.equal(rows.data.length, 1);
+  assert.ok(!JSON.stringify(rows.data).includes('allenamento'), 'nessun testo salvato nello storico');
+});
+
+test('TITOLO: titolo non valido → ripiego (title null), il client usa quello locale; voce di un\'altra persona non leggibile', async () => {
+  await setPrefs(ale, { ai_enabled: true, use_journal: true });
+  const id = await newEntry();
+  mock.reset(); mock.respond(() => TITLE_REPLY('Buongiorno Alessia'));
+  const r = await titleCall(ale, id);
+  assert.equal(r.status, 200); assert.equal(r.body.source, 'fallback'); assert.equal(r.body.title, null);
+  mock.reset();
+  const other = await titleCall(phill, id);
+  assert.equal(other.status, 403);
+  const stranger = await titleCall(ale, '00000000-0000-0000-0000-000000000000');
+  assert.notEqual(stranger.status, 200);
+  assert.equal(mock.requests.length, 0);
+});

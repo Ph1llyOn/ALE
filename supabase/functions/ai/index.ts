@@ -1,9 +1,10 @@
 // Edge Function `ai` — assistente AI lato server (Gemini o Claude). La chiave (secret GEMINI_API_KEY o ANTHROPIC_API_KEY) non esce mai da qui.
 //   POST { action: 'status' }                       → { configured, enabled }
 //   POST { action: 'generate', kind: 'daily'|'plan'|'reflection'|'reminders' }
+//   POST { action: 'journal_title', entryId }       → { title } (solo con AI attiva + consenso al diario)
 // Richiede l'accesso (JWT dell'utente) e il consenso esplicito salvato in ai_preferences.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { generateFor, aiConfigured, ERROR_STATUS } from '../_shared/ai-service.js';
+import { generateFor, titleFor, aiConfigured, ERROR_STATUS } from '../_shared/ai-service.js';
 
 const ALLOWED_ORIGINS = (Deno.env.get('ALE_ALLOWED_ORIGINS') ?? 'https://ph1llyon.github.io,http://localhost:8080,http://127.0.0.1:8080').split(',');
 const cors = (req: Request) => ({
@@ -34,6 +35,11 @@ Deno.serve(async (req) => {
     }
     if (body.action === 'generate') {
       const result = await generateFor(sb, { userId: u.user.id, kind: String(body.kind ?? ''), env });
+      if (!result.ok) return json(req, { error: result.error }, ERROR_STATUS[result.error as keyof typeof ERROR_STATUS] ?? 400);
+      return json(req, result);
+    }
+    if (body.action === 'journal_title') {
+      const result = await titleFor(sb, { userId: u.user.id, entryId: String(body.entryId ?? ''), env });
       if (!result.ok) return json(req, { error: result.error }, ERROR_STATUS[result.error as keyof typeof ERROR_STATUS] ?? 400);
       return json(req, result);
     }

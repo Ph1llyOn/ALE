@@ -1,6 +1,6 @@
 // Servizio AI lato server: carica SOLO i dati autorizzati, applica consensi e limiti, chiama Claude (se la chiave c'è),
 // registra ogni generazione. Riceve il client Supabase con service role come argomento: nessuna dipendenza npm qui.
-import { buildContext, runGeneration, fallbackFor, KINDS } from './ai-core.js';
+import { buildContext, runGeneration, fallbackFor, KINDS, SYSTEM_PROMPT, titlePrompt, validateTitle } from './ai-core.js';
 import { aiConfigured, makeCallModel } from './llm.js';
 export { aiConfigured };
 
@@ -115,6 +115,36 @@ export async function generateFor(sb, { userId, kind, env, now = new Date(), cal
     if (again?.output?.value) return shape('daily', again.output.source, again.output.value, again.output.state ?? 'neutro');
   }
   return shape(kind, result.source, result.value, kind === 'daily' ? moodNow : null);
+}
+
+export const TITLE_LIMIT = 30;   // titoli per persona nelle ultime 24 ore
+
+/**
+ * Titolo breve di una voce di diario. Richiede AI attiva E il consenso a usare le voci del diario (stesso consenso che già autorizza
+ * l'invio di estratti). Legge la voce dal database (mai dal client), registra solo il fatto (senza testo). Se il modello fallisce
+ * restituisce { ok:true, source:'fallback', title:null }: il client userà il titolo ricavato sul dispositivo.
+ */
+export async function titleFor(sb, { userId, entryId, env, now = new Date(), callModelImpl = null }) {
+  const [{ data: profile }, { data: prefs }] = await Promise.all([
+    sb.from('profiles').select('role').eq('id', userId).maybeSingle(),
+    sb.from('ai_preferences').select('ai_enabled, use_journal').eq('user_id', userId).maybeSingle(),
+  ]);
+  if (!profile) return { ok: false, error: 'no_profile' };
+  if (profile.role !== 'alessia') return { ok: false, error: 'wrong_role' };
+  if (!(prefs?.ai_enabled && prefs.use_journal)) return { ok: false, error: 'ai_disabled' };
+  if (typeof entryId !== 'string' || !/^[0-9a-f-]{36}$/i.test(entryId)) return { ok: false, error: 'bad_kind' };
+  const { data: entry } = await sb.from('journal_entries').select('body').eq('id', entryId).eq('owner_id', userId).maybeSingle();
+  if (!entry) return { ok: false, error: 'no_profile' };
+  const since = new Date(now.getTime() - 864e5).toISOString();
+  const { count } = await sb.from('ai_generations').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('kind', 'journal_title').gte('created_at', since);
+  if ((count ?? 0) >= TITLE_LIMIT) return { ok: false, error: 'rate_limited' };
+  const callModel = callModelImpl ?? makeCallModel(env);
+  let title = null;
+  if (callModel) {
+    try { title = validateTitle(await callModel({ system: SYSTEM_PROMPT, user: titlePrompt(entry.body) })); } catch { title = null; }
+  }
+  await sb.from('ai_generations').insert({ user_id: userId, kind: 'journal_title', status: title ? 'ok' : 'rejected', output: { source: title ? 'ai' : 'fallback' } });
+  return { ok: true, source: title ? 'ai' : 'fallback', title };
 }
 
 export const ERROR_STATUS = { ai_disabled: 403, rate_limited: 429, wrong_role: 403, no_profile: 404, bad_kind: 400 };
